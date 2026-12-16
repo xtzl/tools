@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="粘贴两张表，快速找出重复项并高亮标注：统计重复明细（表A/表B 各出现几次），一键生成去掉重复项后的表A、表B和合并去重总表，支持复制与导出 CSV。纯本地运行，数据不上传。">
+<meta name="theme-color" content="#2F5597">
+<title>表格查重去重 · 重复项高亮与一键清理</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232F5597'/%3E%3Ccircle cx='27' cy='27' r='11' fill='none' stroke='%23fff' stroke-width='5'/%3E%3Cpath d='M35 35l13 13' stroke='%23fff' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none !important}
+:root{
+  --bg:#F4F6FA;--card:#fff;--line:#E3E7EF;--line2:#EEF1F6;
+  --txt:#161D2E;--muted:#6B7590;--brand:#2F5597;--brand2:#4472C4;
+  --red:#B42318;--red-bg:#FEF3F2;--blue:#175CD3;--blue-bg:#EFF8FF;
+  --amber:#B54708;--amber-bg:#FFFAEB;--green:#067647;--green-bg:#ECFDF3;
+  --purple:#6941C6;--purple-bg:#F4F3FF;
+  --r:10px;
+}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--txt);line-height:1.5;-webkit-font-smoothing:antialiased;font-size:14px;
+}
+.app{max-width:1360px;margin:0 auto;padding:22px 20px 64px}
+
+/* header */
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:16px;flex-wrap:wrap}
+.hdr-l{display:flex;align-items:center;gap:12px}
+.logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(160deg,#3E68AE,#2F5597);display:grid;place-items:center;flex:none}
+.hdr h1{font-size:19px;font-weight:600;letter-spacing:-.01em}
+.hdr p{font-size:12.5px;color:var(--muted);margin-top:2px}
+.hdr-r{display:flex;align-items:center;gap:10px}
+.privacy{font-size:12px;color:var(--muted);background:#fff;border:1px solid var(--line);padding:5px 11px;border-radius:20px;display:flex;align-items:center;gap:5px}
+.ver{font-size:11.5px;color:#667085;font-family:ui-monospace,Consolas,monospace;background:#fff;border:1px solid var(--line);padding:4px 10px;border-radius:20px;white-space:nowrap}
+
+/* panes */
+.panes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;transition:border-color .15s;min-width:0}
+.pane:focus-within{border-color:#A9BFE8}
+.pane-hd{display:flex;align-items:center;gap:8px;padding:10px 13px;border-bottom:1px solid var(--line2)}
+.badge{font-size:11px;font-weight:600;padding:2px 7px;border-radius:5px;letter-spacing:.02em}
+.badge-a{background:#EEF3FC;color:var(--brand)}
+.badge-b{background:#E9F5F8;color:#0E7090}
+.pane-t{font-size:13px;font-weight:500}
+.pane-meta{margin-left:auto;font-size:11.5px;color:#A8B1C4;font-variant-numeric:tabular-nums;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pane-meta.ok{color:var(--green)}
+textarea{width:100%;min-height:170px;border:0;outline:0;resize:vertical;display:block;padding:11px 13px;font-family:ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace;font-size:12.5px;line-height:1.65;color:var(--txt);background:#FCFDFE;tab-size:8}
+textarea::placeholder{color:#A8B1C4}
+.pane-ft{display:flex;align-items:center;gap:8px;padding:7px 13px;border-top:1px solid var(--line2);background:#FAFBFD;flex-wrap:wrap;row-gap:6px}
+.chk{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--muted);cursor:pointer;user-select:none}
+.chk input{width:14px;height:14px;accent-color:var(--brand);cursor:pointer;margin:0}
+.link{background:none;border:0;color:var(--brand);font-size:12.5px;cursor:pointer;padding:2px 4px;border-radius:5px;font-family:inherit}
+.link:hover{background:#EEF3FC}
+.ft-actions{margin-left:auto;display:flex;gap:6px;align-items:center}
+button{font-family:inherit;font-size:13px;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:#fff;padding:7px 13px;color:var(--txt);transition:.12s}
+button:hover{border-color:#C3CEE3;background:#FAFBFD}
+button:active{transform:translateY(.5px)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+button.primary:hover{background:#274880;border-color:#274880}
+.mini{font-size:12px;padding:4px 10px;border-radius:7px;border:1px solid var(--line);background:#fff;color:#475467;line-height:1.5}
+.mini:hover{border-color:#C3CEE3;background:#FAFBFD;color:var(--txt)}
+.hint{font-size:12px;color:#98A2B3}
+.panes.collapsed textarea,.panes.collapsed .pane-ft{display:none}
+.panes.collapsed .pane-hd{border-bottom:0}
+.pane-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 2px 0}
+.pane-bar .hint{margin-left:auto}
+
+/* settings */
+.settings{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px 15px;margin-top:10px;display:flex;gap:14px 24px;align-items:flex-start;flex-wrap:wrap}
+.field{display:flex;flex-direction:column;gap:7px;min-width:0;flex:none}
+.field>label{font-size:11.5px;color:var(--muted);font-weight:500;letter-spacing:.02em}
+.field>label .sub{font-weight:400;color:#98A2B3;margin-left:4px}
+select{font-family:inherit;font-size:13px;padding:6px 26px 6px 10px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--txt);cursor:pointer;outline:0;appearance:none;max-width:340px;
+  background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236B7590' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 8px center}
+select:focus{border-color:#A9BFE8;box-shadow:0 0 0 3px rgba(47,85,151,.08)}
+.key-pair{display:flex;align-items:center;gap:7px}
+.key-pair select{flex:1 1 0;min-width:0;max-width:230px}
+.kp-sep{color:#C3CEE3;font-size:12px;flex:none;line-height:1}
+.chk-col{display:flex;flex-direction:column;gap:5px;padding-top:2px}
+.autonote{flex-basis:100%;font-size:11.5px;color:#98A2B3;line-height:1.65;margin:-4px 0 0}
+.autonote code{font-family:ui-monospace,Consolas,monospace;font-size:11px;background:#F4F6FA;padding:1px 5px;border-radius:4px;border:1px solid var(--line2);color:#667085}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:var(--r);padding:11px 14px 10px;user-select:none}
+.stat.red{border-left-color:var(--red)}
+.stat.blue{border-left-color:var(--blue)}
+.stat.amber{border-left-color:#DC6803}
+.stat.green{border-left-color:#12B76A}
+.stat.purple{border-left-color:#7F56D9}
+.stat-v{font-size:25px;font-weight:600;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat.red .stat-v{color:var(--red)}
+.stat.blue .stat-v{color:var(--blue)}
+.stat.amber .stat-v{color:var(--amber)}
+.stat.green .stat-v{color:var(--green)}
+.stat.purple .stat-v{color:#6941C6}
+.stat-k{font-size:12px;color:var(--muted);margin-top:3px}
+.stat-s{font-size:11.5px;color:#475467;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:16px}
+.warn{background:var(--amber-bg);border:1px solid #FEDF89;color:var(--amber);border-radius:8px;padding:9px 12px;font-size:12.5px;margin-top:12px;line-height:1.55}
+.warn b{font-weight:600}
+.info{background:#EFF8FF;border:1px solid #B2DDFF;color:#175CD3;border-radius:8px;padding:9px 12px;font-size:12.5px;margin-top:12px;line-height:1.55}
+.info b{font-weight:600}
+
+/* block */
+.block{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-top:14px;overflow:hidden}
+.block-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 14px;border-bottom:1px solid var(--line2);background:#FAFBFD}
+.block-title{font-size:13.5px;font-weight:600}
+.block-sub{font-size:12px;color:var(--muted)}
+.block-hd .right{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;flex:none}
+.seg button{border:0;border-radius:0;padding:0 12px;height:28px;line-height:28px;font-size:12.5px;color:var(--muted);background:transparent}
+.seg button:hover{background:#F7F9FC;border:0}
+.seg button.on{background:var(--brand);color:#fff;font-weight:500}
+.seg button + button{border-left:1px solid var(--line)}
+.seg button.on + button{border-left-color:var(--brand)}
+.seg button b{font-weight:600;margin-left:4px;font-variant-numeric:tabular-nums;opacity:.85}
+.seg button.on b{opacity:1}
+.hlbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px 0}
+.hlbar .hint{margin-left:auto}
+.legend{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#475467}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+.raw-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;padding:12px 14px 14px;align-items:start}
+.raw-pane{border:1px solid var(--line);border-radius:9px;overflow:hidden;min-width:0;background:#fff}
+.raw-hd{display:flex;align-items:center;gap:8px;padding:8px 11px;border-bottom:1px solid var(--line2);background:#FAFBFD}
+.raw-meta{font-size:12px;color:var(--muted);margin-left:auto;font-variant-numeric:tabular-nums}
+.raw-scroll{overflow:auto;max-height:min(56vh,560px)}
+table.rawtab{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
+.rawtab thead th{position:sticky;top:0;z-index:2;background:#F7F9FC;text-align:left;padding:7px 10px;font-size:11.5px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);white-space:nowrap}
+.rawtab td{padding:6px 10px;border-bottom:1px solid var(--line2);white-space:nowrap}
+.rawtab td.rno{color:#98A2B3;font-size:11.5px;font-variant-numeric:tabular-nums;width:44px;border-left:3px solid transparent}
+.rawtab td.tagcell{width:1%;text-align:right}
+.rtag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:5px;white-space:nowrap;line-height:1.6}
+.rtag.unique{color:#98A2B3;font-weight:400;background:#F7F9FC}
+.rtag.cross{background:var(--red-bg);color:var(--red)}
+.rtag.inner{background:var(--purple-bg);color:var(--purple)}
+.rtag.kept{background:var(--amber-bg);color:var(--amber)}
+.rawtab tr.rk-cross td{background:#FEF3F2}
+.rawtab tr.rk-cross td.rno{border-left-color:var(--red);color:var(--red);font-weight:600}
+.rawtab tr.rk-inner td{background:#F4F3FF}
+.rawtab tr.rk-inner td.rno{border-left-color:#7F56D9;color:var(--purple);font-weight:600}
+.rawtab tr.rk-kept td{background:#FFFAEB}
+.rawtab tr.rk-kept td.rno{border-left-color:#DC6803;color:var(--amber)}
+.rawtab tr:hover td{filter:brightness(.985)}
+
+/* detail table */
+.det-wrap{overflow:auto;max-height:min(46vh,460px)}
+table.dettab{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
+.dettab thead th{position:sticky;top:0;z-index:2;background:#F7F9FC;text-align:left;padding:8px 12px;font-size:11.5px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);white-space:nowrap}
+.dettab td{padding:7px 12px;border-bottom:1px solid var(--line2);white-space:nowrap;vertical-align:middle}
+.dettab td.k{font-family:ui-monospace,Consolas,monospace;font-weight:600;font-size:12px}
+.dettab td.num{text-align:right;font-variant-numeric:tabular-nums}
+.dettab td.lines{color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums;max-width:280px;overflow:hidden;text-overflow:ellipsis}
+.dettab tr:last-child td{border-bottom:0}
+.kbtn{background:none;border:0;padding:0;font:inherit;font-family:ui-monospace,Consolas,monospace;font-weight:600;font-size:12px;color:var(--txt);cursor:copy;border-bottom:1px dashed #C3CEE3}
+.kbtn:hover{color:var(--brand);border-bottom-style:solid}
+.tabtag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:5px;white-space:nowrap;line-height:1.6}
+.tabtag.both{background:var(--red-bg);color:var(--red)}
+.tabtag.cross{background:var(--amber-bg);color:var(--amber)}
+.tabtag.inner{background:var(--purple-bg);color:var(--purple)}
+.search{position:relative;display:flex;align-items:center}
+.search input{width:180px;padding:5px 10px 5px 28px;border:1px solid var(--line);border-radius:7px;font-size:12.5px;font-family:inherit;outline:0;background:#fff;color:var(--txt)}
+.search input:focus{border-color:#A9BFE8;box-shadow:0 0 0 3px rgba(47,85,151,.08)}
+.search svg{position:absolute;left:9px;color:#98A2B3;pointer-events:none}
+
+/* outputs */
+.out-note{font-size:12px;color:var(--muted);padding:9px 14px 0}
+.out-wrap{overflow:auto;max-height:min(44vh,440px);padding:10px 14px 14px}
+.out-wrap table{width:100%;border-collapse:collapse;font-size:12.5px;background:#fff;border:1px solid var(--line2);border-radius:8px}
+.out-wrap th{background:#F7F9FC;text-align:left;padding:7px 10px;font-size:11.5px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0}
+.out-wrap td{padding:6px 10px;border-bottom:1px solid var(--line2);white-space:nowrap}
+.out-wrap tr:last-child td{border-bottom:0}
+.out-wrap td.src{color:var(--muted);font-size:11.5px}
+.trunc{padding:8px 14px;font-size:12px;color:var(--amber);background:var(--amber-bg)}
+.empty{padding:44px 20px;text-align:center;color:var(--muted);font-size:13px;line-height:1.9}
+.empty svg{display:block;margin:0 auto 10px;opacity:.5}
+.empty b{color:#475467;font-weight:600}
+
+footer{margin-top:26px;text-align:center;font-size:12px;color:#98A2B3;line-height:1.9}
+footer b{font-weight:500;color:#667085}
+
+@media(max-width:860px){
+  .app{padding:16px 14px 48px}
+  .panes{grid-template-columns:minmax(0,1fr)}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .raw-wrap{grid-template-columns:minmax(0,1fr)}
+  .pane-bar .hint{display:none}
+  .hlbar .hint{margin-left:0}
+  .key-pair select{max-width:none}
+  .field.grow{flex:1 1 100%}
+  .search input{width:100%}
+  .block-hd .right{width:100%;margin-left:0}
+}
+@media(max-width:560px){
+  .pane-t{display:none}
+  .hdr h1{font-size:17px}
+  .stat-v{font-size:22px}
+  .legend{font-size:11.5px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="hdr">
+    <div class="hdr-l">
+      <div class="logo">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="10.5" cy="10.5" r="6.2"/><path d="M15.2 15.2L20 20"/>
+        </svg>
+      </div>
+      <div>
+        <h1>表格查重去重</h1>
+        <p>粘贴两张表，快速找出重复项并高亮；自动统计重复明细，一键生成去重后的表格</p>
+      </div>
+    </div>
+    <div class="hdr-r">
+      <a class="ver" href="https://xtzl.github.io/tools/" style="text-decoration:none" title="返回工具导航">← 工具箱</a>
+      <div class="privacy">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg>
+        纯浏览器本地运行 · 数据不上传
+      </div>
+      <span class="ver" id="verTag">v1.0.0</span>
+    </div>
+  </header>
+
+  <section class="panes" id="panes">
+    <div class="pane">
+      <div class="pane-hd"><span class="badge badge-a">表 A</span><span class="pane-t">待清理 / 要查重的表</span><span class="pane-meta" id="metaA">未粘贴</span></div>
+      <textarea id="inputA" spellcheck="false"></textarea>
+      <div class="pane-ft">
+        <label class="chk"><input type="checkbox" id="hdrA"> 首行是标题行</label>
+        <div class="ft-actions">
+          <button class="link" type="button" data-act="sample">填入示例</button>
+          <button class="link" type="button" data-act="clear" data-side="A">清空</button>
+        </div>
+      </div>
+    </div>
+    <div class="pane">
+      <div class="pane-hd"><span class="badge badge-b">表 B</span><span class="pane-t">对照查重的表</span><span class="pane-meta" id="metaB">未粘贴</span></div>
+      <textarea id="inputB" spellcheck="false"></textarea>
+      <div class="pane-ft">
+        <label class="chk"><input type="checkbox" id="hdrB"> 首行是标题行</label>
+        <div class="ft-actions">
+          <button class="link" type="button" data-act="sample">填入示例</button>
+          <button class="link" type="button" data-act="clear" data-side="B">清空</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="pane-bar">
+    <button type="button" class="mini" id="btnCollapse">收起输入区 ▲</button>
+    <button type="button" class="mini" id="btnSwap">交换 A ↔ B</button>
+    <button type="button" class="mini" id="btnClearAll">清空全部</button>
+    <span class="hint">从 Excel 复制粘贴即可，重复项自动高亮出来，不需要点按钮</span>
+  </div>
+
+  <section class="settings">
+    <div class="field">
+      <label>查重依据（用哪一列判断重复）</label>
+      <div class="key-pair">
+        <select id="keySelA" aria-label="表A按哪一列查重"><option value="0">第 1 列</option></select>
+        <span class="kp-sep">↔</span>
+        <select id="keySelB" aria-label="表B按哪一列查重"><option value="0">第 1 列</option></select>
+      </div>
+    </div>
+    <div class="field">
+      <label>查重范围</label>
+      <div class="chk-col">
+        <label class="chk"><input type="checkbox" id="optCross" checked> 跨表重复（A 和 B 都有）</label>
+        <label class="chk"><input type="checkbox" id="optInner" checked> 表内重复（同一张表里出现多次）</label>
+      </div>
+    </div>
+    <div class="field">
+      <label>匹配方式</label>
+      <div class="chk-col">
+        <label class="chk"><input type="checkbox" id="optCase" checked> 忽略大小写</label>
+        <label class="chk" title="开启后 188.00 与 188、¥1,234 与 1234 视为相同；注意 0012 与 12 也会视为相同"><input type="checkbox" id="optNum"> 数字等值（188.00 = 188）</label>
+      </div>
+    </div>
+    <div class="field">
+      <label>重复时保留</label>
+      <div class="seg" id="keepSeg">
+        <button type="button" data-keep="first" class="on">保留第一条</button>
+        <button type="button" data-keep="last">保留最后一条</button>
+      </div>
+    </div>
+    <p class="autonote">自动处理：去掉首尾空格、反引号 / 引号，全角转半角，忽略零宽字符　·　「整行内容」把每一行的所有列拼起来当作一个值来比　·　粘贴的内容自动存在本机浏览器，不会上传</p>
+  </section>
+
+  <section id="warnBox"></section>
+  <section class="stats" id="stats"></section>
+
+  <section class="block" id="hlBlock" hidden>
+    <div class="block-hd">
+      <span class="block-title">重复项高亮</span>
+      <span class="block-sub" id="hlSub"></span>
+      <div class="right">
+        <div class="seg" id="hlSeg">
+          <button type="button" data-hl="all" class="on">全部行</button>
+          <button type="button" data-hl="dup">只看重复</button>
+          <button type="button" data-hl="uniq">只看唯一</button>
+        </div>
+      </div>
+    </div>
+    <div class="hlbar">
+      <span class="legend"><i style="background:#B42318"></i>跨表重复（两表都有）</span>
+      <span class="legend"><i style="background:#7F56D9"></i>表内重复·多余（将删除）</span>
+      <span class="legend"><i style="background:#DC6803"></i>表内重复·保留（留一条）</span>
+      <span class="hint">点颜色即可在原表上找到对应行</span>
+    </div>
+    <div class="raw-wrap" id="rawWrap"></div>
+  </section>
+
+  <section class="block" id="outBlock" hidden>
+    <div class="block-hd">
+      <span class="block-title">去重结果（可直接用）</span>
+      <div class="right">
+        <label class="chk" id="srcWrap"><input type="checkbox" id="optSrc" checked> 合并表加「来源」列</label>
+        <button type="button" class="mini" id="btnCopyOut">复制当前结果</button>
+        <button type="button" class="mini" id="btnCsvOut">导出当前 CSV</button>
+      </div>
+    </div>
+    <div style="padding:10px 14px 0">
+      <div class="seg" id="outSeg">
+        <button type="button" data-out="a" class="on">表A 去重后<b id="cntOutA">0</b></button>
+        <button type="button" data-out="b">表B 去重后<b id="cntOutB">0</b></button>
+        <button type="button" data-out="merge">合并去重总表<b id="cntOutM">0</b></button>
+      </div>
+    </div>
+    <div class="out-note" id="outNote"></div>
+    <div class="out-wrap" id="outWrap"></div>
+  </section>
+
+  <section class="block" id="detBlock" hidden>
+    <div class="block-hd">
+      <span class="block-title">重复明细统计</span>
+      <span class="block-sub" id="detSub"></span>
+      <div class="right">
+        <div class="seg" id="detSeg">
+          <button type="button" data-det="all" class="on">全部重复</button>
+          <button type="button" data-det="cross">跨表重复</button>
+          <button type="button" data-det="inner">仅表内重复</button>
+        </div>
+        <div class="search">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>
+          <input type="search" id="qInput" placeholder="搜重复的键值…" autocomplete="off">
+        </div>
+        <button type="button" class="mini" id="btnCopyDet">复制明细</button>
+      </div>
+    </div>
+    <div class="det-wrap" id="detWrap"></div>
+  </section>
+
+  <footer>
+    <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#12B76A;margin-right:5px"></span>
+    <b>纯静态网页</b>，打开即用 · 数据只在你的浏览器里处理，不上传 · 支持直接拖入 .csv / .txt 文件<br>
+    顺序说明：去重结果保留原表行顺序；「合并去重总表」同一键只留一条，优先取表 A 的那条
+  </footer>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+
+var APP_VERSION = 'v1.0.0';
+
+/* ============================================================
+   基础工具
+   ============================================================ */
+var ZERO_WIDTH = /[\u200B-\u200D\uFEFF\u00AD]/g;
+function $(id){ return document.getElementById(id); }
+function esc(s){
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function nfkc(s){ try { return s.normalize('NFKC'); } catch(e){ return s; } }
+function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+function stamp(){
+  var d = new Date();
+  return d.getFullYear() + pad2(d.getMonth()+1) + pad2(d.getDate()) + '_' + pad2(d.getHours()) + pad2(d.getMinutes());
+}
+function stripNoise(s){
+  return String(s).replace(/^[\s`'"“”‘’「」『』]+/, '').replace(/[\s`'"“”‘’「」『』]+$/, '');
+}
+function toast(msg, bad){
+  var el = document.createElement('div');
+  el.textContent = msg;
+  el.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(8px);background:' + (bad ? '#B42318' : '#161D2E') +
+    ';color:#fff;font-size:13px;padding:9px 18px;border-radius:8px;z-index:99;opacity:0;transition:opacity .18s,transform .18s;box-shadow:0 8px 24px rgba(16,24,40,.18);max-width:calc(100vw - 32px);text-align:center';
+  document.body.appendChild(el);
+  requestAnimationFrame(function(){ el.style.opacity = '1'; el.style.transform = 'translateX(-50%) translateY(0)'; });
+  setTimeout(function(){
+    el.style.opacity = '0'; el.style.transform = 'translateX(-50%) translateY(8px)';
+    setTimeout(function(){ el.remove(); }, 220);
+  }, 2200);
+}
+function copyText(text){
+  return new Promise(function(resolve){
+    if (navigator.clipboard && window.isSecureContext){
+      navigator.clipboard.writeText(text).then(function(){ resolve(true); }, function(){ resolve(fallbackCopy(text)); });
+      return;
+    }
+    resolve(fallbackCopy(text));
+  });
+}
+function fallbackCopy(text){
+  try {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, ta.value.length);
+    var ok = document.execCommand('copy'); document.body.removeChild(ta); return ok;
+  } catch(e){ return false; }
+}
+
+/* ============================================================
+   解析（与两表差异比对一致的分隔符 / 标题行识别）
+   ============================================================ */
+function splitRows(text){
+  var out = [], lines = String(text).replace(/\r\n?/g, '\n').split('\n');
+  for (var i = 0; i < lines.length; i++){
+    if (lines[i].trim() === '') continue;
+    out.push({ raw: lines[i], lineNo: i + 1 });
+  }
+  return out;
+}
+var DELIM_CANDIDATES = ['\t', ',', '|'];
+var THOUSANDS_RE = /^[¥$€£]?\s?-?\d{1,3}(,\d{3})+(\.\d+)?\s?元?$/;
+function allThousands(lines){
+  var hit = 0;
+  for (var i = 0; i < lines.length; i++) if (THOUSANDS_RE.test(lines[i].trim())) hit++;
+  return lines.length > 0 && hit / lines.length >= 0.8;
+}
+function detectDelimiter(lines){
+  if (!lines.length) return null;
+  var sample = lines.slice(0, 60), d, ch, counts, multi, i, n;
+  for (d = 0; d < DELIM_CANDIDATES.length; d++){
+    ch = DELIM_CANDIDATES[d];
+    if (ch === ',' && allThousands(sample)) continue;
+    counts = []; multi = 0;
+    for (i = 0; i < sample.length; i++){
+      n = sample[i].split(ch).length;
+      counts.push(n);
+      if (n > 1) multi++;
+    }
+    if (multi / counts.length < 0.75) continue;
+    var freq = {}, keys = [];
+    for (i = 0; i < counts.length; i++){
+      if (counts[i] < 2) continue;
+      if (!freq[counts[i]]) { freq[counts[i]] = 0; keys.push(counts[i]); }
+      freq[counts[i]]++;
+    }
+    if (!keys.length) continue;
+    var maxF = 0;
+    for (i = 0; i < keys.length; i++) maxF = Math.max(maxF, freq[keys[i]]);
+    if (maxF / counts.length >= 0.75) return ch;
+  }
+  for (var j = 0; j < sample.length; j++) if (/\S\s{2,}\S/.test(sample[j])) return ' ';
+  return null;
+}
+function detectDelimSel(text){
+  var lines = splitRows(text).map(function(l){ return l.raw; });
+  var d = detectDelimiter(lines);
+  if (d === '\t') return 'tab';
+  if (d === ' ') return 'space';
+  if (d === ',' || d === '|') return 'comma';
+  return 'single';
+}
+function parseTable(text, delimMode){
+  var lines = splitRows(text);
+  if (!lines.length) return { rows: [], width: 0, lineNos: [] };
+  var delim;
+  if (delimMode === 'auto') delim = detectDelimiter(lines.map(function(l){ return l.raw; }));
+  else if (delimMode === 'single') delim = null;
+  else if (delimMode === 'space') delim = ' ';
+  else delim = '\t';
+
+  var rows = [], i;
+  if (delim === null){
+    for (i = 0; i < lines.length; i++) rows.push([lines[i].raw.trim()]);
+  } else if (delim === ' '){
+    for (i = 0; i < lines.length; i++) rows.push(lines[i].raw.trim().split(/\s+/));
+  } else {
+    for (i = 0; i < lines.length; i++){
+      var parts = lines[i].raw.split(delim), arr = [];
+      for (var k = 0; k < parts.length; k++) arr.push(parts[k].trim());
+      rows.push(arr);
+    }
+  }
+  var width = 0;
+  for (i = 0; i < rows.length; i++) width = Math.max(width, rows[i].length);
+  for (i = 0; i < rows.length; i++) while (rows[i].length < width) rows[i].push('');
+  while (width > 1){
+    var empty = true;
+    for (i = 0; i < rows.length; i++){ if (rows[i][width - 1] !== '') { empty = false; break; } }
+    if (!empty) break;
+    for (i = 0; i < rows.length; i++) rows[i].pop();
+    width--;
+  }
+  var lineNos = [];
+  for (i = 0; i < lines.length; i++) lineNos.push(lines[i].lineNo);
+  return { rows: rows, width: width, lineNos: lineNos };
+}
+
+var HEADER_CN = ('序号 行号 单号 订单号 订单编号 订单 卡号 会员卡号 会员号 会员 编号 流水号 ' +
+  '金额 实收 应收 实收金额 数量 次数 日期 时间 姓名 会员姓名 手机 手机号 电话 门店 店铺 门店名称 ' +
+  '状态 备注 类型 商品 项目 名称 来源 渠道 身份证 身份证号').split(' ');
+var HEADER_EN = ('id no code key sno order orderno card cardno phone mobile name store status remark qty amount date type').split(' ');
+var SET_CN = {}, SET_EN = {};
+(function(){ for (var i = 0; i < HEADER_CN.length; i++) SET_CN[HEADER_CN[i]] = 1; for (var j = 0; j < HEADER_EN.length; j++) SET_EN[HEADER_EN[j]] = 1; })();
+function isHeaderCell(v){
+  var s = nfkc(String(v)).trim();
+  if (!s) return false;
+  if (SET_CN[s]) return true;
+  if (SET_EN[s.toLowerCase()]) return true;
+  return false;
+}
+function detectHeader(rows){
+  if (rows.length < 2) return false;
+  var first = rows[0], rest = rows.slice(1);
+  var keyFirst = first[0] || '', withDigit = 0, i;
+  for (i = 0; i < rest.length; i++) if (/\d/.test(rest[i][0] || '')) withDigit++;
+  if (!/\d/.test(keyFirst) && withDigit / rest.length >= 0.8) return true;
+  var hits = 0;
+  for (i = 0; i < first.length; i++) if (isHeaderCell(first[i])) hits++;
+  if (hits >= Math.max(1, Math.ceil(first.length * 0.5))) return true;
+  return false;
+}
+
+/* ============================================================
+   状态
+   ============================================================ */
+var state = {
+  A: null, B: null,
+  delimA: 'auto', delimB: 'auto',
+  keyIndexA: 0, keyIndexB: 0, linkKey: true,
+  cross: true, inner: true, ignoreCase: true, numEq: false,
+  keep: 'first',
+  hl: 'all',        // all | dup | uniq
+  det: 'all',       // all | cross | inner
+  out: 'a',         // a | b | merge
+  outSrc: true,
+  query: '',
+  collapsed: false,
+  result: null,
+  colSig: '',
+  hdrTouched: false
+};
+
+var SAMPLE_A = [], SAMPLE_B = [];
+(function(){
+  for (var i = 154564; i <= 154588; i++) SAMPLE_A.push(String(i));
+  SAMPLE_A.push('154564'); /* 表A内重复一次，演示表内重复 */
+  for (var j = 154569; j <= 154593; j++) SAMPLE_B.push(String(j));
+})();
+
+/* ============================================================
+   规范化
+   ============================================================ */
+function normNum(s){
+  var t = String(s).replace(/[¥$€£,\s]/g, '').replace(/元$/, '');
+  if (!/^[+-]?\d+(\.\d+)?$/.test(t)) return null;
+  var sign = '';
+  if (t.charAt(0) === '-'){ sign = '-'; t = t.slice(1); }
+  else if (t.charAt(0) === '+'){ t = t.slice(1); }
+  var parts = t.split('.');
+  var ip = parts[0].replace(/^0+(?=\d)/, '');
+  var fp = (parts[1] || '').replace(/0+$/, '');
+  var r = ip + (fp ? '.' + fp : '');
+  if (/^0(\.0*)?$/.test(r)) sign = '';
+  return sign + r;
+}
+
+function normCell(v){
+  if (v === null || v === undefined) return '';
+  var s = String(v).replace(ZERO_WIDTH, '').replace(/\u00A0/g, ' ');
+  s = nfkc(s);
+  s = stripNoise(s).replace(/\s+/g, ' ').trim();
+  if (!s) return '';
+  if (state.ignoreCase) s = s.toUpperCase();
+  if (state.numEq){
+    var n = normNum(s);
+    if (n !== null) return 'N:' + n;
+  }
+  return s;
+}
+
+function rowKey(info, side, rowIdx, ki){
+  var row = info.rows[rowIdx];
+  var k;
+  if (ki === -1){
+    var arr = [];
+    for (var i = 0; i < row.length; i++) arr.push(normCell(row[i]));
+    k = arr.join('\u0001');
+  } else {
+    k = normCell(row[ki]);
+  }
+  if (k === '') k = '\u0002EMPTY:' + side + ':' + rowIdx; /* 空值不算重复 */
+  return k;
+}
+
+/* ============================================================
+   读取一侧
+   ============================================================ */
+function readSide(side){
+  var ta = $('input' + side);
+  var text = ta.value;
+  var p = parseTable(text, side === 'A' ? state.delimA : state.delimB);
+  var cb = $('hdr' + side);
+  var hasRows = p.rows.length > 0;
+  if (cb.dataset.touched !== '1') cb.checked = hasRows ? detectHeader(p.rows) : false;
+  var hasHeader = cb.checked && hasRows;
+  var header = hasHeader ? p.rows[0].slice() : null;
+  return {
+    text: text,
+    rows: hasHeader ? p.rows.slice(1) : p.rows,
+    header: header,
+    lineNos: hasHeader ? p.lineNos.slice(1) : p.lineNos,
+    width: p.width,
+    hasHeader: hasHeader
+  };
+}
+
+/* ============================================================
+   列名与列下拉
+   ============================================================ */
+function colNameOf(side, idx){
+  var info = state[side];
+  if (info && info.header && info.header[idx]) return info.header[idx];
+  return '第' + (idx + 1) + '列';
+}
+function colSample(rows, idx){
+  if (!rows || !rows.length) return '';
+  for (var i = 0; i < rows.length && i < 40; i++){
+    var v = rows[i][idx];
+    if (v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim().slice(0, 16);
+  }
+  return '';
+}
+function colLabel(side, idx){
+  var info = state[side];
+  var name = (info && info.header && info.header[idx]) ? info.header[idx] : '第' + (idx + 1) + '列';
+  var ex = colSample(info ? info.rows : null, idx);
+  return name + '（第' + (idx + 1) + '列）' + (ex ? ' · 例 ' + ex : '');
+}
+
+var RE_KEY1 = /(单号|订单编号|订单号|流水号|交易号|支付单号|业务单号|orderid|orderno|order_no|billno)/;
+var RE_KEY2 = /(卡号|会员号|手机号|手机|电话|编号|工号|身份证|^id$|^no\.?$|^code$|^key$|cardno|card_no|序号)/;
+
+function guessKeys(){
+  var A = state.A, B = state.B;
+  if (!A || !B || !A.width || !B.width) return;
+  var a = 0, b = 0;
+  if (A.header && B.header){
+    var na = {}, i;
+    var keyOfName = function(h){ h = nfkc(String(h || '')).trim().toLowerCase().replace(/\s+/g, ''); return h; };
+    var mapB = {};
+    for (i = 0; i < B.width; i++){ var kb = keyOfName(B.header[i]); if (kb && mapB[kb] === undefined) mapB[kb] = i; }
+    var best = null;
+    for (i = 0; i < A.width; i++){
+      var ka = keyOfName(A.header[i]);
+      if (!ka || mapB[ka] === undefined) continue;
+      var sc = RE_KEY1.test(ka) ? 3 : (RE_KEY2.test(ka) ? 2 : 1);
+      if (!best || sc > best.sc){ best = { a: i, b: mapB[ka], sc: sc }; }
+    }
+    if (best){ state.keyIndexA = best.a; state.keyIndexB = best.b; state.linkKey = (best.a === best.b); return; }
+    /* 没有同名列：各自按列名猜 */
+    var ga = -1, gb = -1;
+    for (i = 0; i < A.width; i++){ var ha = keyOfName(A.header[i]); if (ga < 0 && RE_KEY1.test(ha)) ga = i; }
+    for (i = 0; i < B.width; i++){ var hb = keyOfName(B.header[i]); if (gb < 0 && RE_KEY1.test(hb)) gb = i; }
+    if (ga < 0) for (i = 0; i < A.width; i++){ var ha2 = keyOfName(A.header[i]); if (RE_KEY2.test(ha2)){ ga = i; break; } }
+    if (gb < 0) for (i = 0; i < B.width; i++){ var hb2 = keyOfName(B.header[i]); if (RE_KEY2.test(hb2)){ gb = i; break; } }
+    state.keyIndexA = ga >= 0 ? ga : 0;
+    state.keyIndexB = gb >= 0 ? gb : 0;
+    state.linkKey = (state.keyIndexA === state.keyIndexB);
+    return;
+  }
+  state.keyIndexA = 0;
+  state.keyIndexB = 0;
+  state.linkKey = true;
+}
+
+function keyOptions(side, sel){
+  var info = state[side];
+  var html = '';
+  for (var i = 0; i < info.width; i++){
+    html += '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc(colLabel(side, i)) + '</option>';
+  }
+  html += '<option value="-1"' + (sel === -1 ? ' selected' : '') + '>整行内容（所有列一起比）</option>';
+  return html;
+}
+
+function rebuildKeyUI(){
+  var A = state.A, B = state.B;
+  var wa = A ? A.width : 0, wb = B ? B.width : 0;
+  var selA = $('keySelA'), selB = $('keySelB');
+  if (!wa || !wb){
+    selA.innerHTML = '<option value="0">第 1 列</option>';
+    selB.innerHTML = '<option value="0">第 1 列</option>';
+    return;
+  }
+  if (state.keyIndexA !== -1 && state.keyIndexA >= wa) state.keyIndexA = 0;
+  if (state.keyIndexB !== -1 && state.keyIndexB >= wb) state.keyIndexB = 0;
+  selA.innerHTML = keyOptions('A', state.keyIndexA);
+  selB.innerHTML = keyOptions('B', state.keyIndexB);
+  selA.value = String(state.keyIndexA);
+  selB.value = String(state.keyIndexB);
+}
+
+/* ============================================================
+   核心查重
+   ============================================================ */
+function analyze(){
+  var A = state.A, B = state.B;
+  if (!A || !B || !A.rows.length || !B.rows.length){
+    state.result = null;
+    renderAll();
+    return;
+  }
+  var ka = state.keyIndexA, kb = state.keyIndexB;
+  var nA = A.rows.length, nB = B.rows.length;
+  var keysA = new Array(nA), keysB = new Array(nB);
+  var cntA = {}, cntB = {}, firstA = {}, lastA = {}, firstB = {}, lastB = {};
+  var i;
+
+  for (i = 0; i < nA; i++){
+    var k = rowKey(A, 'A', i, ka);
+    keysA[i] = k;
+    cntA[k] = (cntA[k] || 0) + 1;
+    if (firstA[k] === undefined) firstA[k] = i;
+    lastA[k] = i;
+  }
+  for (i = 0; i < nB; i++){
+    var k2 = rowKey(B, 'B', i, kb);
+    keysB[i] = k2;
+    cntB[k2] = (cntB[k2] || 0) + 1;
+    if (firstB[k2] === undefined) firstB[k2] = i;
+    lastB[k2] = i;
+  }
+
+  var keepFirst = state.keep !== 'last';
+
+  function classify(keys, n, own, other, firstOwn, lastOwn){
+    var out = new Array(n);
+    for (var r = 0; r < n; r++){
+      var key = keys[r];
+      var inOther = !!other[key];
+      var sameCnt = own[key] || 0;
+      var keptIdx = keepFirst ? firstOwn[key] : lastOwn[key];
+      var crossDup = state.cross && inOther;
+      var innerAny = state.inner && sameCnt > 1;
+      var innerExtra = innerAny && r !== keptIdx;
+      var dupGroup = crossDup || innerAny;
+      var remove = crossDup || innerExtra;
+      var tag;
+      if (crossDup) tag = 'cross';
+      else if (innerExtra) tag = 'inner';
+      else if (innerAny) tag = 'kept';
+      else tag = 'unique';
+      out[r] = { k: key, cross: crossDup, innerAny: innerAny, innerExtra: innerExtra, dupGroup: dupGroup, remove: remove, tag: tag };
+    }
+    return out;
+  }
+  var clsA = classify(keysA, nA, cntA, cntB, firstA, lastA);
+  var clsB = classify(keysB, nB, cntB, cntA, firstB, lastB);
+
+  /* 统计重复键明细 */
+  var keySet = {};
+  var kk0;
+  for (kk0 in cntA) if (Object.prototype.hasOwnProperty.call(cntA, kk0)) keySet[kk0] = 1;
+  for (kk0 in cntB) if (Object.prototype.hasOwnProperty.call(cntB, kk0)) keySet[kk0] = 1;
+  var dupList = [];
+  for (var kk in keySet){
+    if (!Object.prototype.hasOwnProperty.call(keySet, kk)) continue;
+    if (kk.charAt(0) === '\u0002') continue;
+    var ca = cntA[kk] || 0, cb = cntB[kk] || 0;
+    var isCross = state.cross && ca > 0 && cb > 0;
+    var isInner = state.inner && (ca > 1 || cb > 1);
+    if (!isCross && !isInner) continue;
+    var linesA = [], linesB = [];
+    for (i = 0; i < nA; i++) if (keysA[i] === kk && linesA.length < 10) linesA.push(A.lineNos[i]);
+    for (i = 0; i < nB; i++) if (keysB[i] === kk && linesB.length < 10) linesB.push(B.lineNos[i]);
+    var disp = '';
+    if (ca > 0 && ka >= 0) disp = String(A.rows[firstA[kk]][ka] === undefined ? '' : A.rows[firstA[kk]][ka]).trim();
+    else if (cb > 0 && kb >= 0) disp = String(B.rows[firstB[kk]][kb] === undefined ? '' : B.rows[firstB[kk]][kb]).trim();
+    else { disp = state.keyIndexA === -1 ? '（整行）' : '（空）'; }
+    dupList.push({ k: kk, disp: disp, ca: ca, cb: cb, total: ca + cb, la: linesA, lb: linesB, cross: isCross, inner: isInner });
+  }
+  dupList.sort(function(x, y){
+    var xs = (x.cross ? 0 : 2) + (x.inner ? 0 : 1);
+    var ys = (y.cross ? 0 : 2) + (y.inner ? 0 : 1);
+    if (xs !== ys) return xs - ys;
+    if (y.total !== x.total) return y.total - x.total;
+    return 0;
+  });
+
+  /* 去重结果 */
+  var outA = [], outB = [], outM = [];
+  var removedA = { cross: 0, inner: 0 }, removedB = { cross: 0, inner: 0 };
+  for (i = 0; i < nA; i++){
+    var ca2 = clsA[i];
+    if (!ca2.remove) outA.push(i);
+    else if (ca2.cross) removedA.cross++;
+    else if (ca2.innerExtra) removedA.inner++;
+  }
+  for (i = 0; i < nB; i++){
+    var cb2 = clsB[i];
+    if (!cb2.remove) outB.push(i);
+    else if (cb2.cross) removedB.cross++;
+    else if (cb2.innerExtra) removedB.inner++;
+  }
+  var seen = {};
+  for (i = 0; i < nA; i++){
+    var kA = keysA[i];
+    var keptIdxA = keepFirst ? firstA[kA] : lastA[kA];
+    if (i !== keptIdxA) continue;
+    if (seen[kA]) continue;
+    seen[kA] = 1;
+    outM.push({ side: 'A', idx: i, k: kA });
+  }
+  for (i = 0; i < nB; i++){
+    var kB = keysB[i];
+    var keptIdxB = keepFirst ? firstB[kB] : lastB[kB];
+    if (i !== keptIdxB) continue;
+    if (seen[kB]) continue;
+    seen[kB] = 1;
+    outM.push({ side: 'B', idx: i, k: kB });
+  }
+
+  var crossRowsA = 0, crossRowsB = 0, innerKeys = 0, crossKeysN = 0;
+  for (i = 0; i < nA; i++) if (clsA[i].cross) crossRowsA++;
+  for (i = 0; i < nB; i++) if (clsB[i].cross) crossRowsB++;
+  for (i = 0; i < dupList.length; i++){ if (dupList[i].cross) crossKeysN++; else innerKeys++; }
+
+  var stats = {
+    dupKeys: dupList.length,
+    crossKeys: crossKeysN,
+    innerKeys: innerKeys,
+    crossRowsA: crossRowsA,
+    crossRowsB: crossRowsB,
+    removeA: removedA.cross + removedA.inner,
+    removeB: removedB.cross + removedB.inner,
+    removedA: removedA,
+    removedB: removedB,
+    outAN: outA.length,
+    outBN: outB.length,
+    outMN: outM.length,
+    nA: nA, nB: nB
+  };
+
+  state.result = {
+    keysA: keysA, keysB: keysB, clsA: clsA, clsB: clsB,
+    dupList: dupList, outA: outA, outB: outB, outM: outM,
+    stats: stats, ka: ka, kb: kb
+  };
+  renderAll();
+  scheduleSaveDraft();
+}
+
+/* ============================================================
+   渲染：统计卡片
+   ============================================================ */
+function renderAll(){
+  renderStats();
+  renderWarn();
+  renderHighlight();
+  renderOutputs();
+  renderDetail();
+  syncMeta();
+}
+
+function renderStats(){
+  var r = state.result;
+  var s = r ? r.stats : { dupKeys: 0, crossKeys: 0, innerKeys: 0, crossRowsA: 0, crossRowsB: 0, removeA: 0, removeB: 0, removedA: { cross: 0, inner: 0 }, removedB: { cross: 0, inner: 0 }, outAN: 0, outBN: 0, outMN: 0, nA: 0, nB: 0 };
+  var cards = [
+    { cls: 'red', v: s.dupKeys, k: '重复值个数', sub: r ? ('跨表 ' + s.crossKeys + ' · 仅表内 ' + s.innerKeys) : '' },
+    { cls: 'amber', v: s.crossRowsA + s.crossRowsB, k: '跨表重复（行）', sub: r ? ('表A ' + s.crossRowsA + ' · 表B ' + s.crossRowsB) : '' },
+    { cls: 'blue', v: s.removeA, k: '表A 将删除', sub: r ? ('跨表 ' + s.removedA.cross + ' · 表内多余 ' + s.removedA.inner) : '' },
+    { cls: 'purple', v: s.removeB, k: '表B 将删除', sub: r ? ('跨表 ' + s.removedB.cross + ' · 表内多余 ' + s.removedB.inner) : '' },
+    { cls: 'green', v: s.outMN, k: '合并去重后', sub: r ? ('原 A ' + s.nA + ' 行 + B ' + s.nB + ' 行') : '' }
+  ];
+  var html = '';
+  for (var i = 0; i < cards.length; i++){
+    var c = cards[i];
+    html += '<div class="stat ' + c.cls + '"><div class="stat-v">' + c.v + '</div><div class="stat-k">' + c.k + '</div><div class="stat-s" title="' + esc(c.sub) + '">' + esc(c.sub) + '</div></div>';
+  }
+  $('stats').innerHTML = html;
+}
+
+function renderWarn(){
+  var box = $('warnBox');
+  var msgs = [];
+  if (!state.cross && !state.inner) msgs.push({ cls: 'warn', t: '「跨表重复」和「表内重复」都没勾选，现在不会判定任何重复项。' });
+  if (state.result && state.result.ka === '' ) msgs.push({ cls: 'warn', t: '' });
+  if (state.result && state.result.ka === -1 && state.result.kb === -1){
+    msgs.push({ cls: 'info', t: '当前按「<b>整行内容</b>」判断重复：只有整行每一列都相同才算重复（顺序、空格已归一化）。' });
+  }
+  if (state.A && state.B && state.A.width !== state.B.width && state.A.width > 0 && state.B.width > 0){
+    msgs.push({ cls: 'info', t: '两张表的列数不同（表A ' + state.A.width + ' 列 / 表B ' + state.B.width + ' 列）。查重只按上面选的列比，列数不同不影响。' });
+  }
+  var html = '';
+  for (var i = 0; i < msgs.length; i++) if (msgs[i].t) html += '<div class="' + msgs[i].cls + '">' + msgs[i].t + '</div>';
+  box.innerHTML = html;
+}
+
+/* ============================================================
+   渲染：原始数据高亮
+   ============================================================ */
+var HL_LIMIT = 3000;
+var TAG_TEXT = { cross: '跨表重复', inner: '表内重复·多余', kept: '表内重复·保留', unique: '唯一' };
+
+function renderHighlight(){
+  var block = $('hlBlock');
+  var r = state.result;
+  if (!r){ block.hidden = true; $('rawWrap').innerHTML = ''; return; }
+  block.hidden = false;
+
+  var segBtns = $('hlSeg').querySelectorAll('button');
+  for (var b = 0; b < segBtns.length; b++) segBtns[b].classList.toggle('on', segBtns[b].dataset.hl === state.hl);
+
+  var s = r.stats;
+  $('hlSub').textContent = '表A 重复 ' + s.removeA + ' 行待删 · 表B 重复 ' + s.removeB + ' 行待删（按原表行顺序标出）';
+  $('rawWrap').innerHTML = hlPane('A', r) + hlPane('B', r);
+}
+
+function hlPane(side, r){
+  var info = state[side];
+  var isA = side === 'A';
+  var n = info.rows.length;
+  var cls = isA ? r.clsA : r.clsB;
+  var shown = 0, dupShown = 0;
+  var c, i;
+  var head = '<tr><th style="width:44px">行号</th>';
+  for (c = 0; c < info.width; c++) head += '<th>' + esc(colNameOf(side, c)) + '</th>';
+  head += '<th style="text-align:right">判定</th></tr>';
+
+  var body = '';
+  var limit = Math.min(n, HL_LIMIT);
+  for (i = 0; i < limit; i++){
+    var it = cls[i];
+    if (state.hl === 'dup' && !it.dupGroup) continue;
+    if (state.hl === 'uniq' && it.dupGroup) continue;
+    shown++;
+    if (it.dupGroup) dupShown++;
+    var tagCls = it.tag === 'unique' ? 'unique' : it.tag;
+    body += '<tr' + (it.tag !== 'unique' ? ' class="rk rk-' + it.tag + '"' : '') + '>';
+    body += '<td class="rno">' + info.lineNos[i] + '</td>';
+    for (c = 0; c < info.width; c++){
+      var v = info.rows[i][c];
+      body += '<td>' + esc(v === undefined || v === null ? '' : v) + '</td>';
+    }
+    body += '<td class="tagcell"><span class="rtag ' + tagCls + '">' + TAG_TEXT[it.tag] + '</span></td></tr>';
+  }
+
+  return '<div class="raw-pane">' +
+    '<div class="raw-hd"><span class="badge ' + (isA ? 'badge-a' : 'badge-b') + '">表 ' + side + '</span>' +
+      '<span class="raw-meta">' + n + ' 行 · 重复 ' + (isA ? r.stats.removeA : r.stats.removeB) + ' 行 · 当前显示 ' + shown + ' 行</span></div>' +
+    '<div class="raw-scroll"><table class="rawtab"><thead>' + head + '</thead><tbody>' +
+    (body || '<tr><td colspan="' + (info.width + 2) + '" style="color:#98A2B3;padding:18px 12px">当前筛选下没有行</td></tr>') +
+    '</tbody></table></div>' +
+    (n > HL_LIMIT ? '<div class="trunc">只显示前 ' + HL_LIMIT + ' 行（去重结果与导出不受影响）</div>' : '') +
+    '</div>';
+}
+
+/* ============================================================
+   渲染：去重结果
+   ============================================================ */
+var OUT_LIMIT = 500;
+
+function outTableData(which){
+  var r = state.result;
+  if (!r) return null;
+  var A = state.A, B = state.B;
+  var head = [], rows = [];
+
+  if (which === 'a' || which === 'b'){
+    var info = which === 'a' ? A : B;
+    var idxs = which === 'a' ? r.outA : r.outB;
+    if (info.hasHeader) head = info.header.slice();
+    for (var i = 0; i < idxs.length; i++) rows.push(info.rows[idxs[i]].slice());
+    return { head: head, rows: rows, info: info };
+  }
+
+  /* merge */
+  var withSrc = state.outSrc;
+  var widths = Math.max(A.width, B.width);
+  var prefixHead = withSrc ? ['来源'] : [];
+  var cols = [];
+  if (A.hasHeader && B.hasHeader && A.width === B.width && A.header.join('\u0001') === B.header.join('\u0001')){
+    cols = A.header.slice();
+  } else if (A.hasHeader && B.hasHeader && A.width === B.width){
+    cols = A.header.slice();
+  } else if (A.hasHeader && !B.hasHeader){
+    cols = A.header.slice();
+    while (cols.length < widths) cols.push('第' + (cols.length + 1) + '列');
+  } else if (B.hasHeader && !A.hasHeader && A.width === 1){
+    cols = B.header.slice();
+    while (cols.length < widths) cols.push('第' + (cols.length + 1) + '列');
+  } else if (B.hasHeader && B.width === widths){
+    cols = B.header.slice();
+  } else {
+    for (var cc = 0; cc < widths; cc++) cols.push('第' + (cc + 1) + '列');
+  }
+  if (A.hasHeader || B.hasHeader) head = prefixHead.concat(cols);
+  for (var m = 0; m < r.outM.length; m++){
+    var o = r.outM[m];
+    var src = o.side === 'A' ? A : B;
+    var row = src.rows[o.idx].slice();
+    while (row.length < widths) row.push('');
+    if (withSrc) row.unshift('表' + o.side);
+    rows.push(row);
+  }
+  return { head: head, rows: rows };
+}
+
+function renderOutputs(){
+  var block = $('outBlock');
+  var r = state.result;
+  if (!r){ block.hidden = true; $('outWrap').innerHTML = ''; return; }
+  block.hidden = false;
+
+  var s = r.stats;
+  $('cntOutA').textContent = s.outAN;
+  $('cntOutB').textContent = s.outBN;
+  $('cntOutM').textContent = s.outMN;
+
+  var segBtns = $('outSeg').querySelectorAll('button');
+  for (var b = 0; b < segBtns.length; b++) segBtns[b].classList.toggle('on', segBtns[b].dataset.out === state.out);
+  $('srcWrap').style.visibility = (state.out === 'merge') ? 'visible' : 'hidden';
+
+  var data = outTableData(state.out);
+  var note = '', rule = '';
+  if (state.out === 'a'){
+    rule = '已删除表A中与表B重复的 ' + s.removedA.cross + ' 行' + (s.removedA.inner ? '，以及表A内部重复多余的 ' + s.removedA.inner + ' 行' : '');
+  } else if (state.out === 'b'){
+    rule = '已删除表B中与表A重复的 ' + s.removedB.cross + ' 行' + (s.removedB.inner ? '，以及表B内部重复多余的 ' + s.removedB.inner + ' 行' : '');
+  } else {
+    rule = '表A、表B 合并后同一键只保留一条（优先取表A），共 ' + s.outMN + ' 条';
+  }
+  $('outNote').textContent = rule + ' · 保留原来的行顺序';
+
+  var html = '';
+  if (!data.rows.length){
+    html = '<div class="empty" style="padding:26px 10px">没有需要保留的行' + (state.out === 'merge' ? '' : '（这张表的数据要么是重复项，要么是空的）') + '</div>';
+    $('outWrap').innerHTML = html;
+    return;
+  }
+  var showHead = data.head && data.head.length;
+  html += '<table>' + (showHead ? '<thead><tr>' + data.head.map(function(h){ return '<th>' + esc(h) + '</th>'; }).join('') + '</tr></thead>' : '') + '<tbody>';
+  var shown = Math.min(data.rows.length, OUT_LIMIT);
+  for (var i = 0; i < shown; i++){
+    var row = data.rows[i];
+    html += '<tr>';
+    for (var c = 0; c < row.length; c++){
+      var cls = (state.out === 'merge' && state.outSrc && c === 0) ? ' class="src"' : '';
+      html += '<td' + cls + '>' + esc(row[c]) + '</td>';
+    }
+    html += '</tr>';
+  }
+  html += '</tbody></table>';
+  if (data.rows.length > OUT_LIMIT) html += '<div class="trunc" style="border-radius:0 0 8px 8px">共 ' + data.rows.length + ' 行，页面预览前 ' + OUT_LIMIT + ' 行；「复制 / 导出 CSV」是完整数据</div>';
+  $('outWrap').innerHTML = html;
+}
+
+function outputToText(which, sep){
+  var data = outTableData(which);
+  if (!data) return '';
+  var lines = [], i, j;
+  if (data.head && data.head.length){
+    lines.push(data.head.map(function(v){ return String(v === null || v === undefined ? '' : v).replace(/[\t\r\n]+/g, ' '); }).join(sep));
+  }
+  for (i = 0; i < data.rows.length; i++){
+    var cells = [];
+    for (j = 0; j < data.rows[i].length; j++){
+      var v = data.rows[i][j];
+      v = String(v === null || v === undefined ? '' : v);
+      cells.push(sep === '\t' ? v.replace(/[\t\r\n]+/g, ' ') : v);
+    }
+    lines.push(cells.join(sep));
+  }
+  return lines.join('\r\n');
+}
+
+function csvCell(v){
+  var s = String(v === null || v === undefined ? '' : v);
+  if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+function outputToCSV(which){
+  var data = outTableData(which);
+  if (!data) return '';
+  var lines = [], i, j;
+  if (data.head && data.head.length) lines.push(data.head.map(csvCell).join(','));
+  for (i = 0; i < data.rows.length; i++) lines.push(data.rows[i].map(csvCell).join(','));
+  return '\uFEFF' + lines.join('\r\n');
+}
+
+/* ============================================================
+   渲染：重复明细
+   ============================================================ */
+function renderDetail(){
+  var block = $('detBlock');
+  var r = state.result;
+  if (!r){ block.hidden = true; $('detWrap').innerHTML = ''; return; }
+  block.hidden = false;
+
+  var segBtns = $('detSeg').querySelectorAll('button');
+  for (var b = 0; b < segBtns.length; b++) segBtns[b].classList.toggle('on', segBtns[b].dataset.det === state.det);
+
+  var q = state.query.trim().toLowerCase();
+  var list = r.dupList.filter(function(d){
+    if (state.det === 'cross' && !d.cross) return false;
+    if (state.det === 'inner' && (d.cross || !d.inner)) return false;
+    if (q && d.disp.toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+
+  $('detSub').textContent = '共 ' + r.dupList.length + ' 个重复值';
+
+  if (!r.dupList.length){
+    $('detWrap').innerHTML = '<div class="empty" style="padding:26px 10px">没有发现重复项' + (state.cross || state.inner ? '' : '（查重范围都没勾选）') + '</div>';
+    return;
+  }
+  if (!list.length){
+    $('detWrap').innerHTML = '<div class="empty" style="padding:26px 10px">' + (q ? '没有包含「' + esc(state.query.trim()) + '」的重复项' : '这个分类下没有重复项') + '</div>';
+    return;
+  }
+
+  var html = '<table class="dettab"><thead><tr>' +
+    '<th>重复的值</th><th>类型</th><th style="text-align:right">表A 次数</th><th>表A 行号</th>' +
+    '<th style="text-align:right">表B 次数</th><th>表B 行号</th><th style="text-align:right">合计</th><th>处理</th></tr></thead><tbody>';
+
+  for (var i = 0; i < list.length; i++){
+    var d = list[i];
+    var typeCls = (d.cross && d.inner) ? 'both' : (d.cross ? 'cross' : 'inner');
+    var typeTxt = (d.cross && d.inner) ? '跨表 + 表内' : (d.cross ? '跨表重复' : '表内重复');
+    var laText = d.la.join('、') + (d.ca > d.la.length ? ' …' : '');
+    var lbText = d.lb.join('、') + (d.cb > d.lb.length ? ' …' : '');
+    var act;
+    if (d.cross){
+      act = '表A删' + d.ca + ' · 表B删' + d.cb + ' · 合并表留1';
+    } else {
+      act = '留1条 · 删' + (d.total - 1) + '条';
+    }
+    html += '<tr>' +
+      '<td class="k"><button type="button" class="kbtn" data-copy="' + esc(d.disp) + '" title="点一下复制这个值">' + esc(d.disp) + '</button></td>' +
+      '<td><span class="tabtag ' + typeCls + '">' + typeTxt + '</span></td>' +
+      '<td class="num">' + d.ca + '</td><td class="lines" title="' + esc(d.la.join('、')) + '">' + (d.ca ? esc(laText) : '—') + '</td>' +
+      '<td class="num">' + d.cb + '</td><td class="lines" title="' + esc(d.lb.join('、')) + '">' + (d.cb ? esc(lbText) : '—') + '</td>' +
+      '<td class="num">' + d.total + '</td>' +
+      '<td style="color:#667085">' + esc(act) + '</td>' +
+    '</tr>';
+  }
+  html += '</tbody></table>';
+  $('detWrap').innerHTML = html;
+}
+
+function detailToTSV(){
+  var r = state.result;
+  if (!r) return '';
+  var q = state.query.trim().toLowerCase();
+  var lines = ['重复的值\t类型\t表A次数\t表A行号\t表B次数\t表B行号\t合计'];
+  for (var i = 0; i < r.dupList.length; i++){
+    var d = r.dupList[i];
+    if (state.det === 'cross' && !d.cross) continue;
+    if (state.det === 'inner' && (d.cross || !d.inner)) continue;
+    if (q && d.disp.toLowerCase().indexOf(q) < 0) continue;
+    var typeTxt = (d.cross && d.inner) ? '跨表+表内' : (d.cross ? '跨表重复' : '表内重复');
+    lines.push([d.disp, typeTxt, d.ca, d.la.join('、'), d.cb, d.lb.join('、'), d.total].join('\t'));
+  }
+  return lines.join('\r\n');
+}
+
+/* ============================================================
+   元信息 / 草稿 / 主流程
+   ============================================================ */
+function syncMeta(){
+  ['A', 'B'].forEach(function(side){
+    var info = state[side];
+    var el = $('meta' + side);
+    if (!info || !info.text.trim()){ el.textContent = '未粘贴'; el.className = 'pane-meta'; return; }
+    if (!info.rows.length){ el.textContent = '无有效数据'; el.className = 'pane-meta'; return; }
+    el.textContent = info.rows.length + ' 行 × ' + info.width + ' 列' + (info.hasHeader ? ' · 含标题' : '');
+    el.className = 'pane-meta ok';
+  });
+}
+
+var timer = null;
+function schedule(){ clearTimeout(timer); timer = setTimeout(recompute, 200); }
+
+function recompute(){
+  state.A = readSide('A');
+  state.B = readSide('B');
+  syncMeta();
+
+  var sig = [
+    state.A.width, state.B.width,
+    state.A.header ? state.A.header.join('\u0001') : '',
+    state.B.header ? state.B.header.join('\u0001') : ''
+  ].join('\u0002');
+  if (sig !== state.colSig){
+    state.colSig = sig;
+    if (!state.restoredKeys){
+      guessKeys();
+    }
+    state.restoredKeys = false;
+    rebuildKeyUI();
+  }
+  analyze();
+}
+
+/* 草稿 */
+var DRAFT_KEY = 'dedupe_draft_v1';
+var draftTimer = null;
+function scheduleSaveDraft(){ clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 700); }
+function saveDraft(){
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({
+      v: 1,
+      a: $('inputA').value, b: $('inputB').value,
+      ka: state.keyIndexA, kb: state.keyIndexB, lk: state.linkKey,
+      cr: state.cross, inn: state.inner, ic: state.ignoreCase, ne: state.numEq,
+      kp: state.keep, hl: state.hl, det: state.det, out: state.out, os: state.outSrc, q: state.query,
+      da: state.delimA, db: state.delimB
+    }));
+  } catch(e){}
+}
+function loadDraft(){
+  try {
+    var raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return false;
+    var d = JSON.parse(raw);
+    if (!d || (!d.a && !d.b)) return false;
+    if (d.a) $('inputA').value = d.a;
+    if (d.b) $('inputB').value = d.b;
+    if (typeof d.ka === 'number') state.keyIndexA = d.ka;
+    if (typeof d.kb === 'number') state.keyIndexB = d.kb;
+    state.restoredKeys = (typeof d.ka === 'number' || typeof d.kb === 'number');
+    if (typeof d.lk === 'boolean') state.linkKey = d.lk;
+    if (typeof d.cr === 'boolean'){ state.cross = d.cr; $('optCross').checked = d.cr; }
+    if (typeof d.inn === 'boolean'){ state.inner = d.inn; $('optInner').checked = d.inn; }
+    if (typeof d.ic === 'boolean'){ state.ignoreCase = d.ic; $('optCase').checked = d.ic; }
+    if (typeof d.ne === 'boolean'){ state.numEq = d.ne; $('optNum').checked = d.ne; }
+    if (d.kp === 'last' || d.kp === 'first') state.keep = d.kp;
+    if (d.hl === 'all' || d.hl === 'dup' || d.hl === 'uniq') state.hl = d.hl;
+    if (d.det === 'all' || d.det === 'cross' || d.det === 'inner') state.det = d.det;
+    if (d.out === 'a' || d.out === 'b' || d.out === 'merge') state.out = d.out;
+    if (typeof d.os === 'boolean'){ state.outSrc = d.os; $('optSrc').checked = d.os; }
+    if (typeof d.q === 'string'){ state.query = d.q; $('qInput').value = d.q; }
+    if (typeof d.da === 'string') state.delimA = d.da;
+    if (typeof d.db === 'string') state.delimB = d.db;
+    syncKeepUI();
+    return true;
+  } catch(e){ return false; }
+}
+
+function syncKeepUI(){
+  var btns = $('keepSeg').querySelectorAll('button');
+  for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].dataset.keep === state.keep);
+}
+function syncCollapseUI(){
+  $('panes').classList.toggle('collapsed', state.collapsed);
+  $('btnCollapse').textContent = state.collapsed ? '展开输入区 ▼' : '收起输入区 ▲';
+}
+
+function setSample(){
+  $('inputA').value = SAMPLE_A.join('\n');
+  $('inputB').value = SAMPLE_B.join('\n');
+  $('hdrA').dataset.touched = '';
+  $('hdrB').dataset.touched = '';
+  state.delimA = 'auto'; state.delimB = 'auto';
+  state.query = ''; $('qInput').value = '';
+  state.colSig = '';
+  state.restoredKeys = false;
+  recompute();
+}
+
+function swapSides(){
+  if (!$('inputA').value && !$('inputB').value){ toast('两张表都是空的', true); return; }
+  var ta = $('inputA').value; $('inputA').value = $('inputB').value; $('inputB').value = ta;
+  var k = state.keyIndexA; state.keyIndexA = state.keyIndexB; state.keyIndexB = k;
+  $('hdrA').dataset.touched = ''; $('hdrB').dataset.touched = '';
+  state.colSig = '';
+  state.restoredKeys = true;
+  recompute();
+  toast('已交换表 A 与表 B');
+  scheduleSaveDraft();
+}
+
+function clearAll(){
+  $('inputA').value = ''; $('inputB').value = '';
+  ['A', 'B'].forEach(function(s){ $('hdr' + s).dataset.touched = ''; });
+  state.keyIndexA = 0; state.keyIndexB = 0; state.linkKey = true;
+  state.colSig = ''; state.query = ''; state.restoredKeys = false;
+  $('qInput').value = '';
+  recompute();
+  try { localStorage.removeItem(DRAFT_KEY); } catch(e){}
+  toast('已清空');
+}
+
+/* ============================================================
+   事件
+   ============================================================ */
+function bind(){
+  $('inputA').addEventListener('input', schedule);
+  $('inputB').addEventListener('input', schedule);
+
+  ['A', 'B'].forEach(function(side){
+    $('hdr' + side).addEventListener('change', function(){
+      this.dataset.touched = '1';
+      state.colSig = '';
+      recompute();
+    });
+    var ta = $('input' + side);
+    ta.addEventListener('dragover', function(e){ e.preventDefault(); ta.style.background = '#EEF3FC'; });
+    ta.addEventListener('dragleave', function(){ ta.style.background = ''; });
+    ta.addEventListener('drop', function(e){
+      e.preventDefault(); ta.style.background = '';
+      var f = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!f) return;
+      if (!/\.(csv|txt|tsv)$/i.test(f.name)){ toast('请拖入 .csv / .txt / .tsv 文件，或直接从 Excel 复制粘贴', true); return; }
+      var reader = new FileReader();
+      reader.onload = function(ev){
+        var bytes = new Uint8Array(ev.target.result);
+        var text;
+        try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+        catch(err){ try { text = new TextDecoder('gbk').decode(bytes); } catch(e2){ text = new TextDecoder('utf-8').decode(bytes); } }
+        ta.value = String(text || '');
+        $('hdr' + side).dataset.touched = '';
+        state.colSig = '';
+        recompute();
+      };
+      reader.readAsArrayBuffer(f);
+    });
+  });
+
+  document.querySelectorAll('[data-act]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var act = btn.dataset.act;
+      if (act === 'sample') setSample();
+      else if (act === 'clear'){
+        var side = btn.dataset.side;
+        $('input' + side).value = '';
+        $('hdr' + side).dataset.touched = '';
+        state.colSig = '';
+        recompute();
+      }
+    });
+  });
+
+  $('keySelA').addEventListener('change', function(){
+    var v = parseInt(this.value, 10); if (isNaN(v)) v = 0;
+    state.keyIndexA = v;
+    if (state.linkKey && state.B && (v === -1 || v < state.B.width)){
+      state.keyIndexB = v; $('keySelB').value = String(v);
+    } else state.linkKey = false;
+    analyze();
+  });
+  $('keySelB').addEventListener('change', function(){
+    var v = parseInt(this.value, 10); if (isNaN(v)) v = 0;
+    state.keyIndexB = v;
+    state.linkKey = (state.keyIndexB === state.keyIndexA);
+    analyze();
+  });
+
+  $('optCross').addEventListener('change', function(){ state.cross = this.checked; analyze(); });
+  $('optInner').addEventListener('change', function(){ state.inner = this.checked; analyze(); });
+  $('optCase').addEventListener('change', function(){ state.ignoreCase = this.checked; analyze(); });
+  $('optNum').addEventListener('change', function(){ state.numEq = this.checked; analyze(); });
+  $('optSrc').addEventListener('change', function(){ state.outSrc = this.checked; renderOutputs(); scheduleSaveDraft(); });
+
+  $('keepSeg').addEventListener('click', function(e){
+    var btn = e.target.closest('button[data-keep]');
+    if (!btn) return;
+    state.keep = btn.dataset.keep;
+    syncKeepUI();
+    analyze();
+  });
+
+  $('hlSeg').addEventListener('click', function(e){
+    var btn = e.target.closest('button[data-hl]');
+    if (!btn) return;
+    state.hl = btn.dataset.hl;
+    renderHighlight();
+    scheduleSaveDraft();
+  });
+
+  $('outSeg').addEventListener('click', function(e){
+    var btn = e.target.closest('button[data-out]');
+    if (!btn) return;
+    state.out = btn.dataset.out;
+    renderOutputs();
+    scheduleSaveDraft();
+  });
+
+  $('detSeg').addEventListener('click', function(e){
+    var btn = e.target.closest('button[data-det]');
+    if (!btn) return;
+    state.det = btn.dataset.det;
+    renderDetail();
+    scheduleSaveDraft();
+  });
+
+  $('qInput').addEventListener('input', function(){ state.query = this.value; renderDetail(); scheduleSaveDraft(); });
+
+  $('detWrap').addEventListener('click', function(e){
+    var el = e.target.closest('[data-copy]');
+    if (!el) return;
+    var v = el.dataset.copy;
+    copyText(v).then(function(ok){ toast(ok ? '已复制 ' + v : '复制失败', !ok); });
+  });
+
+  $('btnCopyOut').addEventListener('click', function(){
+    var text = outputToText(state.out, '\t');
+    if (!text){ toast('没有可复制的内容', true); return; }
+    copyText(text).then(function(ok){
+      if (!ok){ toast('复制失败', true); return; }
+      var names = { a: '表A 去重结果', b: '表B 去重结果', merge: '合并去重总表' };
+      toast('已复制「' + names[state.out] + '」' + outTableData(state.out).rows.length + ' 行，可直接粘进 Excel');
+    });
+  });
+
+  $('btnCsvOut').addEventListener('click', function(){
+    var csv = outputToCSV(state.out);
+    if (!csv){ toast('没有可导出的内容', true); return; }
+    var names = { a: '表A去重后', b: '表B去重后', merge: '合并去重总表' };
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = names[state.out] + '_' + stamp() + '.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+    toast('已导出「' + names[state.out] + '」');
+  });
+
+  $('btnCopyDet').addEventListener('click', function(){
+    var tsv = detailToTSV();
+    var lines = tsv ? tsv.split('\r\n').length - 1 : 0;
+    if (!lines){ toast('当前没有重复明细可复制', true); return; }
+    copyText(tsv).then(function(ok){ toast(ok ? '已复制 ' + lines + ' 条重复明细' : '复制失败', !ok); });
+  });
+
+  $('btnCollapse').addEventListener('click', function(){ state.collapsed = !state.collapsed; syncCollapseUI(); });
+  $('btnSwap').addEventListener('click', swapSides);
+  $('btnClearAll').addEventListener('click', clearAll);
+}
+
+/* ============================================================
+   启动
+   ============================================================ */
+var ph = '从 Excel 选中区域 → Ctrl+C → 在这里 Ctrl+V\n\n· 支持多列，第一行可以是标题行\n· 空行会自动忽略\n· 也可以直接拖入 .csv / .txt 文件';
+$('inputA').placeholder = ph;
+$('inputB').placeholder = ph;
+
+bind();
+var restored = loadDraft();
+if (restored){
+  $('hdrA').dataset.touched = '';
+  $('hdrB').dataset.touched = '';
+  state.colSig = '';
+}
+syncKeepUI();
+syncCollapseUI();
+recompute();
+if (restored) setTimeout(function(){ toast('已恢复上次粘贴的数据'); }, 400);
+
+/* 调试与自动化测试入口 */
+window.__DEDUPE__ = {
+  state: state,
+  analyze: analyze,
+  recompute: recompute,
+  normCell: normCell,
+  normNum: normNum,
+  parseTable: parseTable,
+  detectDelimiter: detectDelimiter,
+  detectHeader: detectHeader,
+  outTableData: outTableData,
+  outputToText: outputToText,
+  detailToTSV: detailToTSV
+};
+})();
+</script>
+</body>
+</html>
