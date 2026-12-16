@@ -2,85 +2,255 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>在线工具箱</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="日常工作网页工具箱：两表差异比对、电玩城翻译、售后反馈工作台、记录工作台、问题手册、培训文档、日程管理。全部打开即用，数据存在本机。">
+<meta name="theme-color" content="#2F5597">
+<title>工具导航 · 工作工具箱</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232F5597'/%3E%3Cpath d='M18 24h28M18 32h28M18 40h18' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 40px 20px;
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F3F5FA;--card:#fff;--line:#E3E8F0;--txt:#141B2D;--muted:#6B7590;
+  --brand:#2F5597;--brand-soft:#EEF3FC;--shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.05);
 }
-.container { width: 100%; max-width: 600px; }
-h1 {
-  text-align: center;
-  color: #fff;
-  font-size: 32px;
-  margin-bottom: 12px;
-  text-shadow: 0 2px 4px rgba(0,0,0,.2);
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  background:
+    radial-gradient(900px 420px at 12% -8%, #E3ECFB 0%, rgba(227,236,251,0) 60%),
+    radial-gradient(760px 380px at 92% 0%, #E6F4F1 0%, rgba(230,244,241,0) 62%),
+    var(--bg);
+  color:var(--txt);line-height:1.55;font-size:14px;min-height:100vh;
 }
-.subtitle {
-  text-align: center;
-  color: rgba(255,255,255,.8);
-  margin-bottom: 40px;
-  font-size: 15px;
+.wrap{max-width:1120px;margin:0 auto;padding:34px 20px 56px}
+
+/* 顶部 */
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+.hero-l{display:flex;align-items:center;gap:13px}
+.logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(155deg,#3E68AE,#2F5597);display:grid;place-items:center;flex:none;box-shadow:0 6px 16px rgba(47,85,151,.22)}
+.hero h1{font-size:22px;font-weight:650;letter-spacing:-.01em;line-height:1.25}
+.hero p{font-size:12.5px;color:var(--muted);margin-top:3px}
+.search{position:relative;flex:0 1 300px;min-width:220px}
+.search input{
+  width:100%;height:40px;border:1px solid var(--line);border-radius:10px;background:#fff;
+  font:inherit;font-size:13.5px;color:var(--txt);padding:0 36px 0 36px;outline:0;
+  box-shadow:var(--shadow);transition:border-color .15s, box-shadow .15s;
 }
-.card {
-  background: #fff;
-  border-radius: 16px;
-  padding: 28px;
-  margin-bottom: 16px;
-  box-shadow: 0 8px 30px rgba(0,0,0,.15);
-  transition: transform .2s, box-shadow .2s;
-  text-decoration: none;
-  display: block;
-  color: inherit;
+.search input:focus{border-color:#A9BFE8;box-shadow:0 0 0 3px rgba(47,85,151,.1)}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#98A2B3;pointer-events:none}
+.search kbd{
+  position:absolute;right:9px;top:50%;transform:translateY(-50%);
+  font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#98A2B3;
+  border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:#F8FAFC;
 }
-.card:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(0,0,0,.2); }
-.card-icon { font-size: 36px; margin-bottom: 10px; }
-.card h2 { font-size: 20px; margin-bottom: 6px; }
-.card p { font-size: 14px; color: #6b7280; line-height: 1.5; }
-.card .tag {
-  display: inline-block;
-  padding: 3px 10px;
-  border-radius: 12px;
-  font-size: 11px;
-  font-weight: 600;
-  margin-top: 10px;
+
+/* 分区 */
+.sec{margin-top:22px}
+.sec-hd{display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:0 2px}
+.sec-hd h2{font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:.06em}
+.sec-hd i{flex:1;height:1px;background:var(--line)}
+.sec-hd span{font-size:11.5px;color:#A0AABC}
+
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card{
+  position:relative;display:flex;flex-direction:column;gap:10px;
+  background:var(--card);border:1px solid var(--line);border-radius:14px;padding:17px 17px 15px;
+  text-decoration:none;color:inherit;box-shadow:var(--shadow);
+  transition:transform .16s, box-shadow .16s, border-color .16s;
 }
-.tag-offline { background: #ecfdf5; color: #059669; }
-.tag-online { background: #eff6ff; color: #2563eb; }
+.card:hover{transform:translateY(-2px);border-color:#B9C8E4;box-shadow:0 2px 4px rgba(16,24,40,.04),0 14px 30px rgba(16,24,40,.09)}
+.card:active{transform:translateY(0)}
+.card:focus-visible{outline:3px solid rgba(47,85,151,.28);outline-offset:2px}
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.icon{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;font-size:21px;flex:none}
+.ic-blue{background:#EAF1FC}.ic-teal{background:#E3F5F2}.ic-amber{background:#FFF3E0}.ic-violet{background:#EFEAFF}.ic-rose{background:#FDECEC}.ic-slate{background:#EDF1F6}
+.go{color:#C3CEE3;transition:color .16s, transform .16s;flex:none;margin-top:4px}
+.card:hover .go{color:var(--brand);transform:translateX(2px)}
+.card h3{font-size:15.5px;font-weight:600;letter-spacing:-.005em}
+.card p{font-size:12.5px;color:var(--muted);line-height:1.65;flex:1}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:11px;color:#475467;background:#F4F6FA;border:1px solid var(--line);border-radius:5px;padding:1px 7px;line-height:1.7}
+.tag.hot{color:var(--brand);background:var(--brand-soft);border-color:#C9D8F1;font-weight:600}
+
+.empty{display:none;text-align:center;color:var(--muted);font-size:13px;padding:46px 10px;line-height:1.9}
+.empty b{color:#475467}
+.empty.on{display:block}
+
+footer{margin-top:34px;text-align:center;font-size:12px;color:#98A2B3;line-height:1.8}
+footer b{font-weight:500;color:#667085}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#12B76A;margin-right:5px;vertical-align:1px}
+[hidden]{display:none !important}
+
+@media(max-width:900px){ .grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media(max-width:600px){
+  .wrap{padding:22px 14px 44px}
+  .hero{gap:14px;margin-bottom:16px}
+  .hero h1{font-size:19px}
+  .search{flex:1 1 100%;min-width:0}
+  .grid{grid-template-columns:minmax(0,1fr);gap:11px}
+  .card{padding:15px 14px 13px}
+  .search kbd{display:none}
+}
 </style>
 </head>
 <body>
-<div class="container">
-  <h1>🛠 在线工具箱</h1>
-  <p class="subtitle">纯网页工具，无需安装，打开即用</p>
+<div class="wrap">
 
-  <a class="card" href="translator.html">
-    <div class="card-icon">🌐</div>
-    <h2>快捷翻译</h2>
-    <p>基于 DeepSeek AI 的多语言翻译工具，支持 16 种语言互译</p>
-    <span class="tag tag-online">需 API Key</span>
-  </a>
+  <header class="hero">
+    <div class="hero-l">
+      <div class="logo" aria-hidden="true">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/>
+          <rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><path d="M14 17h6M17 14v6"/>
+        </svg>
+      </div>
+      <div>
+        <h1>工具导航</h1>
+        <p>日常工作用到的网页工具都在这里，打开即用，数据只存在本机</p>
+      </div>
+    </div>
+    <div class="search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>
+      <input id="q" type="search" placeholder="搜工具：对账 / 翻译 / 反馈 / 记录…" autocomplete="off" aria-label="搜索工具">
+      <kbd>/</kbd>
+    </div>
+  </header>
 
-  <a class="card" href="mac_training.html">
-    <div class="card-icon">📖</div>
-    <h2>Mac 培训文档编辑器</h2>
-    <p>制作 Mac 培训手册，内置模板，支持导出 PDF</p>
-    <span class="tag tag-offline">离线可用</span>
-  </a>
+  <section class="sec" data-sec>
+    <div class="sec-hd"><h2>日常业务</h2><i></i><span>5 个</span></div>
+    <div class="grid">
 
-  <a class="card" href="schedule.html">
-    <div class="card-icon">📅</div>
-    <h2>日程管理</h2>
-    <p>日历视图日程管理，支持提醒（需配合后台服务使用）</p>
-    <span class="tag tag-offline">离线可用</span>
-  </a>
+      <a class="card" href="https://xtzl.github.io/two-table-diff/" data-k="两表差异比对 对账 比对 表格 求和 公式 单号 金额 缺失 对不上 diff">
+        <div class="card-top">
+          <div class="icon ic-blue" aria-hidden="true">⇄</div>
+          <svg class="go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>
+        </div>
+        <h3>两表差异比对</h3>
+        <p>粘贴两张表，自动找出只在单边、金额对不上的记录；列位置不同也能左右配对，按分类汇总求和并复制 Excel 公式。</p>
+        <div class="tags"><span class="tag hot">对账常用</span><span class="tag">差异清单</span><span class="tag">汇总求和</span><span class="tag">Excel 公式</span></div>
+      </a>
+
+      <a class="card" href="https://xtzl.github.io/arcade-translator/" data-k="电玩城翻译 arcade translate 中英 翻译 术语 话术 邮件 外贸 客户 报价 交期">
+        <div class="card-top">
+          <div class="icon ic-teal" aria-hidden="true">🌐</div>
+          <svg class="go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>
+        </div>
+        <h3>电玩城翻译</h3>
+        <p>中英自动互译，内置 232 条行业术语（模拟机 / 彩票机 / 游乐设备 / 闸机）和 10 套双语客服话术模板。</p>
+        <div class="tags"><span class="tag">行业术语</span><span class="tag">客服话术</span><span class="tag">中英互译</span></div>
+      </a>
+
+      <a class="card" href="https://xtzl.github.io/feedback-web/" data-k="售后反馈工作台 反馈 售后 问题 截图 粘贴 成稿 记录 门店 加密狗">
+        <div class="card-top">
+          <div class="icon ic-rose" aria-hidden="true">📋</div>
+          <svg class="go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>
+        </div>
+        <h3>售后反馈工作台</h3>
+        <p>一边填、一边自动保存；截图直接 Ctrl+V 贴进来，写完一键复制标准模版文字并导出截图。</p>
+        <div class="tags"><span class="tag">截图即贴</span><span class="tag">自动保存</span><span class="tag">一键成稿</span></div>
+      </a>
+
+      <a class="card" href="https://xtzl.github.io/record-web/" data-k="记录工作台 编号 卡头 解绑 流水 登记 状态 门店 归属 批量">
+        <div class="card-top">
+          <div class="icon ic-amber" aria-hidden="true">🗂️</div>
+          <svg class="go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>
+        </div>
+        <h3>记录工作台</h3>
+        <p>批量贴编号，自动标出重复；快捷句一键填说明，记录状态随时改，还能统计每个门店的卡头归属。</p>
+        <div class="tags"><span class="tag">重复标红</span><span class="tag">卡头归属</span><span class="tag">快捷句</span></div>
+      </a>
+
+      <a class="card" href="https://xtzl.github.io/issue-vault/" data-k="问题手册 问题库 经验库 处置 话术 会话ID 搜索 提醒 截图 导入">
+        <div class="card-top">
+          <div class="icon ic-violet" aria-hidden="true">📚</div>
+          <svg class="go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>
+        </div>
+        <h3>问题手册</h3>
+        <p>把处理过的问题和回复方法存下来，下次按会话 ID / 电话 / 关键词一搜就有，支持截图、提醒和表格导入。</p>
+        <div class="tags"><span class="tag">经验检索</span><span class="tag">待跟进提醒</span><span class="tag">Excel 导入</span></div>
+      </a>
+
+    </div>
+  </section>
+
+  <section class="sec" data-sec>
+    <div class="sec-hd"><h2>其他工具</h2><i></i><span>3 个</span></div>
+    <div class="grid">
+
+      <a class="card" href="translator.html" data-k="快捷翻译 deepseek 多语言 翻译 api key 英文 日语 韩语">
+        <div class="card-top">
+          <div class="icon ic-teal" aria-hidden="true">✎</div>
+          <svg class="go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>
+        </div>
+        <h3>快捷翻译</h3>
+        <p>基于 DeepSeek 的多语言翻译，支持 16 种语言互译（需要填 API Key）。</p>
+        <div class="tags"><span class="tag">多语言</span><span class="tag">需 API Key</span></div>
+      </a>
+
+      <a class="card" href="mac_training.html" data-k="mac 培训文档 编辑器 手册 模板 导出 pdf 门店培训">
+        <div class="card-top">
+          <div class="icon ic-slate" aria-hidden="true">📖</div>
+          <svg class="go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>
+        </div>
+        <h3>Mac 培训文档</h3>
+        <p>制作 Mac 培训手册，内置模板，支持导出 PDF。</p>
+        <div class="tags"><span class="tag">离线可用</span><span class="tag">导出 PDF</span></div>
+      </a>
+
+      <a class="card" href="schedule.html" data-k="日程管理 日历 日程 提醒 排期 会议">
+        <div class="card-top">
+          <div class="icon ic-blue" aria-hidden="true">📅</div>
+          <svg class="go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>
+        </div>
+        <h3>日程管理</h3>
+        <p>日历视图管理日程和提醒（提醒功能需配合后台服务使用）。</p>
+        <div class="tags"><span class="tag">日历视图</span><span class="tag">离线可用</span></div>
+      </a>
+
+    </div>
+  </section>
+
+  <div class="empty" id="empty">没有找到匹配「<b id="emptyQ"></b>」的工具<br>换个词试试，比如「对账」「翻译」「反馈」</div>
+
+  <footer>
+    <span class="dot"></span><b>纯静态网页</b>，打开即用 · 数据保存在你自己的浏览器里，不上传<br>
+    遇到不好用的地方，直接说一声就能改
+  </footer>
+
 </div>
+<script>
+(function(){
+  var q = document.getElementById('q');
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.card'));
+  var secs = Array.prototype.slice.call(document.querySelectorAll('[data-sec]'));
+  var empty = document.getElementById('empty');
+  var emptyQ = document.getElementById('emptyQ');
+
+  function filter(){
+    var kw = q.value.trim().toLowerCase();
+    var shown = 0;
+    cards.forEach(function(c){
+      var hay = (c.getAttribute('data-k') + ' ' + c.textContent).toLowerCase();
+      var ok = !kw || hay.indexOf(kw) >= 0;
+      c.hidden = !ok;
+      if (ok) shown++;
+    });
+    secs.forEach(function(s){
+      var any = Array.prototype.slice.call(s.querySelectorAll('.card')).some(function(c){ return !c.hidden; });
+      s.hidden = !any;
+    });
+    empty.classList.toggle('on', shown === 0);
+    emptyQ.textContent = kw;
+  }
+
+  q.addEventListener('input', filter);
+  document.addEventListener('keydown', function(e){
+    if (e.key === '/' && document.activeElement !== q && !/input|textarea/i.test((document.activeElement || {}).tagName || '')){
+      e.preventDefault(); q.focus();
+    }
+    if (e.key === 'Escape' && document.activeElement === q){ q.value = ''; filter(); q.blur(); }
+  });
+})();
+</script>
 </body>
 </html>
